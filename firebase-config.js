@@ -4,12 +4,12 @@
 // These values are not secrets. Your data is protected by the login and by firestore.rules.
 
 export const firebaseConfig = {
-  apiKey: "PASTE_HERE",
-  authDomain: "PASTE_HERE",
-  projectId: "PASTE_HERE",
-  storageBucket: "PASTE_HERE",
-  messagingSenderId: "PASTE_HERE",
-  appId: "PASTE_HERE"
+  apiKey: "AIzaSyDlK4z01mZ14XfLTrED80XXTsSzhtHmz1g",
+  authDomain: "home-hub-777d3.firebaseapp.com",
+  projectId: "home-hub-777d3",
+  storageBucket: "home-hub-777d3.firebasestorage.app",
+  messagingSenderId: "450827360985",
+  appId: "1:450827360985:web:ec7c74e9c60795f5903cc8"
 };
 
 // "me" = Hils, "wife" = Mirs. Keep the keys "me" and "wife" exactly as they are.
