@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Only these two accounts exist for this app. Change the emails to match firebase-config.js (lowercase).
+    function isHils() { return request.auth != null && request.auth.token.email == 'hils-home@example.com'; }
+    function isMirs() { return request.auth != null && request.auth.token.email == 'mirs-home@example.com'; }
+    function isMember() { return isHils() || isMirs(); }
+    // owner is stored as 'me' (Hils) or 'wife' (Mirs)
+    function mine(o) { return (o == 'me' && isHils()) || (o == 'wife' && isMirs()); }
+
+    // Dates, places, tasks, groceries, reminders, expenses, settlements
+    match /items/{id} {
+      allow read: if isMember() && (resource.data.scope == 'household' || mine(resource.data.owner));
+      allow create: if isMember()
+        && mine(request.resource.data.owner)
+        && request.resource.data.scope in ['household', 'personal'];
+      allow update: if isMember()
+        && (resource.data.scope == 'household' || mine(resource.data.owner))
+        && (request.resource.data.scope == 'household' || mine(request.resource.data.owner));
+      allow delete: if isMember() && (resource.data.scope == 'household' || mine(resource.data.owner));
+    }
+
+    // Colour labels for Important dates (shared)
+    match /settings/{name} {
+      allow read, write: if isMember();
+    }
+
+    // Each person's own Home layout (document id is 'me' or 'wife')
+    match /users/{key} {
+      allow read, write: if isMember() && mine(key);
+    }
+
+    // Everything else is blocked
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

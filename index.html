@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Home Hub</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Home Hub">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#fbf7f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a17" media="(prefers-color-scheme: dark)">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div id="boot" class="boot sf">Home Hub</div>
+
+<!-- Sign-in screen -->
+<main id="login" class="lg" hidden>
+  <div class="lgc">
+    <h1 class="sf lgt">Home Hub</h1>
+    <p class="lgs">Just for the two of us</p>
+    <form id="lg-form">
+      <div class="lbl">Who is signing in?</div>
+      <div class="pg" id="lg-who" role="group" aria-label="Who is signing in"></div>
+      <!-- Hidden email field so the iPhone can save and fill the password -->
+      <input id="lg-email" class="vh" type="email" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
+      <label for="lg-pw">Password</label>
+      <input id="lg-pw" class="in" type="password" name="password" autocomplete="current-password">
+      <div class="err" id="lg-err" role="alert"></div>
+      <button type="submit" class="lgb" id="lg-go">Sign in</button>
+    </form>
+  </div>
+</main>
+
+<!-- The app -->
+<div id="app" hidden>
+  <div class="hd">
+    <div class="top">
+      <div class="dt" id="hh-dt"></div>
+      <button type="button" class="bk" id="hh-bk" data-a="back" aria-label="Back to Home">‹ Home</button>
+      <button type="button" class="add" id="hh-add" data-a="add" aria-label="Add">+</button>
+    </div>
+    <h1 class="sf" id="hh-h1"></h1>
+    <div id="hh-sub"></div>
+  </div>
+  <div class="ct" id="hh-ct"></div>
+  <div class="tb" id="hh-tb" role="group" aria-label="Sections"></div>
+  <div class="toast" id="hh-tt" role="status" aria-live="polite"></div>
+  <div class="sh" id="hh-sh"><div class="pn" id="hh-pn" role="dialog" aria-label="Details"></div></div>
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
