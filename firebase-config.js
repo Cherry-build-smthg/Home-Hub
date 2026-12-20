@@ -14,6 +14,6 @@ export const firebaseConfig = {
 
 // "me" = Hils, "wife" = Mirs. Keep the keys "me" and "wife" exactly as they are.
 export const PEOPLE = {
-  me:   { name: "Hils", email: "hils-home@example.com" },
-  wife: { name: "Mirs", email: "mirs-home@example.com" }
+  me:   { name: "Hils", email: "hils-homehub@example.com" },
+  wife: { name: "Mirs", email: "mirs-homehub@example.com" }
 };
