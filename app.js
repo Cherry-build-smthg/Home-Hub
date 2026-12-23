@@ -7,11 +7,11 @@ const $ = s => document.querySelector(s);
 const ph = $('#app');
 
 // ---------- Constants ----------
-const TABS = [['today', 'Home'], ['dates', 'Dates', 'Important dates'], ['places', 'Places', 'Places to visit'], ['tasks', 'Tasks', 'Things to do'], ['grocery', 'Grocery', 'Groceries'], ['remind', 'Remind', 'Reminders']];
+const TABS = [['today', 'Home'], ['dates', 'Dates', 'Important dates'], ['places', 'Places', 'Places to visit'], ['grocery', 'Grocery', 'Groceries'], ['todo', 'To do', 'Tasks and reminders'], ['money', 'Money', 'Money']];
 const SN = { dates: 'date', places: 'place', tasks: 'task', grocery: 'item', remind: 'reminder' };
 const SC = {
-  lt: { today: '#c8643b', dates: '#b9821a', places: '#4f8460', tasks: '#3f72a0', grocery: '#a84c72', remind: '#7a5cae', money: '#1f7a7a' },
-  dk: { today: '#e8875c', dates: '#e3b456', places: '#7fb08e', tasks: '#72a3cf', grocery: '#d67fa0', remind: '#a98bd8', money: '#5cc4c4' }
+  lt: { today: '#c8643b', dates: '#b9821a', places: '#4f8460', tasks: '#3f72a0', todo: '#3f72a0', grocery: '#a84c72', remind: '#7a5cae', money: '#1f7a7a' },
+  dk: { today: '#e8875c', dates: '#e3b456', places: '#7fb08e', tasks: '#72a3cf', todo: '#72a3cf', grocery: '#d67fa0', remind: '#a98bd8', money: '#5cc4c4' }
 };
 const TAGC = {
   lt: ['#d6453d', '#3f72a0', '#4f8460', '#d1648f', '#7a5cae', '#d49a1f', '#2b8a8a', '#8a6a4f', '#5c6b7a', '#e07b39'],
@@ -21,6 +21,7 @@ const DEFAULT_LBL = [{ id: 'L1', n: 'Race', c: 0 }, { id: 'L2', n: 'Family', c: 
 const CATS = [{ id: 'g', n: 'Groceries', lt: '#4f8460', dk: '#7fb08e' }, { id: 'd', n: 'Dining', lt: '#e07b39', dk: '#f29a5c' }, { id: 'b', n: 'Bills', lt: '#3f72a0', dk: '#72a3cf' }, { id: 't', n: 'Transport', lt: '#7a5cae', dk: '#a98bd8' }, { id: 'f', n: 'Fun', lt: '#d1648f', dk: '#ee8bb0' }, { id: 'o', n: 'Other', lt: '#5c6b7a', dk: '#9aa8b8' }];
 const CARDS = [['week', 'Week strip'], ['overdue', 'Overdue banner'], ['dates', 'Important dates'], ['tasks', 'Tasks'], ['grocery', 'Groceries'], ['remind', 'Reminders today'], ['place', 'Next place to visit'], ['money', 'Money']];
 const REM = [[-1, 'No reminder'], [0, 'On the day'], [1, '1 day before'], [3, '3 days before'], [7, '1 week before'], [14, '2 weeks before'], [30, '1 month before']];
+const REMD = [[0, 'On the day'], [1, '1 day before'], [3, '3 days before'], [7, '1 week before'], [14, '2 weeks before'], [30, '1 month before']];
 const WHEN = [[0, 'At the time'], [10, '10 min before'], [30, '30 min before'], [60, '1 hour before'], [1440, '1 day before']];
 const REP = [['none', 'No repeat'], ['daily', 'Daily'], ['weekly', 'Weekly'], ['monthly', 'Monthly']];
 const TAGS = [['', 'None'], ['Food', 'Food'], ['Cafe', 'Cafe'], ['Trip', 'Trip'], ['Photo spot', 'Photo spot'], ['Nature', 'Nature'], ['Shopping', 'Shopping']];
@@ -32,21 +33,37 @@ const ICON = {
   grocery: `<path d='M3 4h2.5l2.2 10.5h10.3L20 7H6.4'/><circle cx='9' cy='19' r='1.5'/><circle cx='17' cy='19' r='1.5'/>`,
   remind: `<path d='M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z'/><path d='M10 20.5a2 2 0 0 0 4 0'/>`,
   money: `<rect x='3' y='6' width='18' height='13' rx='3'/><path d='M3 10h18M16 14.5h2'/>`,
-  swap: `<path d='M7 8h12l-3-3M17 16H5l3 3'/>`
+  swap: `<path d='M7 8h12l-3-3M17 16H5l3 3'/>`,
+  todo: `<rect x='3.5' y='3.5' width='17' height='17' rx='4'/><path d='M8 12l3 3 5-6'/>`,
+  sun: `<circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/>`,
+  moon: `<path d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/>`,
+  auto: `<circle cx='12' cy='12' r='8.5'/><path d='M12 3.5v17a8.5 8.5 0 0 0 0-17z' fill='currentColor'/>`
 };
 const svg = (k, s) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>${ICON[k]}</svg>`;
 
 // ---------- State ----------
 const defLay = () => CARDS.map(c => ({ id: c[0], on: c[0] === 'place' ? 0 : 1 }));
-const st = { scr: 'tab', tab: 'today', viewer: null, filter: 'all', theme: 'lt', mode: null, type: null, editId: null, f: {}, back: null };
+const st = { scr: 'tab', tab: 'today', viewer: null, filter: 'all', theme: 'lt', mode: null, type: null, editId: null, f: {}, back: null, pk: null };
 let items = [], LBL = DEFAULT_LBL.map(l => ({ ...l })), LAY = defLay(), loading = true;
 let unsubs = [], notice = '';
 
-// Dark mode follows the iPhone setting
+// Day / dark mode: Auto follows the iPhone setting. The top icon switches Auto > Day > Dark.
 const mq = window.matchMedia('(prefers-color-scheme: dark)');
-function applyTheme() { st.theme = mq.matches ? 'dk' : 'lt'; document.documentElement.classList.toggle('dk', mq.matches); }
+let themePref = 'auto';
+try { themePref = localStorage.getItem('hh-theme') || 'auto'; } catch (x) { }
+if (['auto', 'light', 'dark'].indexOf(themePref) < 0) themePref = 'auto';
+function applyTheme() {
+  const dark = themePref === 'dark' || (themePref === 'auto' && mq.matches);
+  st.theme = dark ? 'dk' : 'lt'; document.documentElement.classList.toggle('dk', dark);
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#121a17' : '#fbf7f2'));
+}
 applyTheme();
 mq.addEventListener('change', () => { applyTheme(); render(); });
+function themeBtn() {
+  const b = $('#hh-th'); if (!b) return;
+  b.innerHTML = svg(themePref === 'dark' ? 'moon' : (themePref === 'light' ? 'sun' : 'auto'), 19);
+  b.setAttribute('aria-label', 'Colour mode: ' + (themePref === 'auto' ? 'Auto' : (themePref === 'light' ? 'Day' : 'Dark')) + '. Tap to change');
+}
 
 // ---------- Date and text helpers ----------
 const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -55,7 +72,19 @@ const iso = o => { const d = today(); d.setDate(d.getDate() + o); return toIso(d
 function parse(s) { const p = String(s || '').split('-'); if (p.length !== 3) return null; const d = new Date(+p[0], +p[1] - 1, +p[2]); return isNaN(d.getTime()) ? null : d; }
 function fmt(s, m) { const d = parse(s); if (!d) return ''; const o = m === 'y' ? { day: 'numeric', month: 'short', year: 'numeric' } : (m === 'dm' ? { day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric', month: 'short' }); return d.toLocaleDateString('en-GB', o); }
 const diff = s => { const d = parse(s); return d ? Math.round((d - today()) / 86400000) : 0; };
-function dleft(i) { if (!i.yearly) return diff(i.date); const t = today(), d = parse(i.date); if (!d) return 0; const n = new Date(t.getFullYear(), d.getMonth(), d.getDate()); if (n < t) n.setFullYear(t.getFullYear() + 1); return Math.round((n - t) / 86400000); }
+// dinfo: where a date sits today. n = days until it starts (0 while it is ongoing), span = extra days after the first day.
+function dinfo(i) {
+  const t = today(), d = parse(i.date); if (!d) return { n: 0, span: 0, on: false, day: 0, start: null };
+  const e = parse(i.endDate), span = (e && i.endDate > i.date) ? Math.round((e - d) / 86400000) : 0;
+  let s = d;
+  if (i.yearly) { for (let y = t.getFullYear() - 1; y <= t.getFullYear() + 1; y++) { const c = new Date(y, d.getMonth(), d.getDate()); s = c; if (Math.round((c - t) / 86400000) + span >= 0) break; } }
+  const n = Math.round((s - t) / 86400000);
+  if (n < 0 && n + span >= 0) return { n: 0, span, on: true, day: 1 - n, start: s };
+  return { n, span, on: false, day: 0, start: s };
+}
+const dleft = i => dinfo(i).n;
+function dcovers(i, ds) { const inf = dinfo(i); if (!inf.start) return false; const a = toIso(inf.start), b = toIso(new Date(inf.start.getFullYear(), inf.start.getMonth(), inf.start.getDate() + inf.span)); return ds >= a && ds <= b; }
+const remList = i => (Array.isArray(i.reminders) ? i.reminders : (i.remind >= 0 ? [i.remind] : []));
 function addRep(s, r) { const d = parse(s); if (r === 'daily') d.setDate(d.getDate() + 1); else if (r === 'weekly') d.setDate(d.getDate() + 7); else if (r === 'monthly') d.setMonth(d.getMonth() + 1); return toIso(d); }
 function rel(s) { const n = diff(s); if (n === 0) return 'Today'; if (n === 1) return 'Tomorrow'; if (n > 1) return 'in ' + n + ' days'; if (n === -1) return '1 day overdue'; return (-n) + ' days overdue'; }
 const pad = n => (n >= 0 && n < 10 ? '0' + n : String(n));
@@ -93,7 +122,11 @@ function attention() {
     if (!vis(i)) return;
     if (i.type === 'remind') { if (i.done || !alertsMe(i)) return; if (i.date <= td) out.push(i); return; }
     if (i.type === 'tasks') { if (i.done || !assignedMe(i)) return; if ((i.date && i.date <= td) || i.prio) out.push(i); return; }
-    if (i.type === 'dates' && i.remind >= 0) { const n = dleft(i); if (n >= 0 && n <= i.remind) out.push(i); }
+    if (i.type === 'dates') {
+      const inf = dinfo(i), n = inf.n; if (inf.on && inf.day > 1) return;
+      if (Array.isArray(i.reminders)) { if (i.reminders.indexOf(n) >= 0) out.push(i); }
+      else if (i.remind >= 0 && n >= 0 && n <= i.remind) out.push(i);
+    }
   });
   return out;
 }
@@ -102,14 +135,20 @@ function dotsFor(ds) {
   const o = [];
   items.forEach(i => {
     if (!vis(i)) return; let hit = false;
-    if (i.type === 'dates') hit = iso(dleft(i)) === ds;
+    if (i.type === 'dates') hit = dcovers(i, ds);
     else if ((i.type === 'tasks' && assignedMe(i)) || (i.type === 'remind' && alertsMe(i))) hit = !i.done && i.date === ds;
     if (hit && o.indexOf(i.type) < 0) o.push(i.type);
   });
   return o.slice(0, 3);
 }
 const chip = i => { const d = diff(i.date); return `<span class='ch ${d < 0 ? 'od' : (d === 0 ? 'hot' : '')}'>${rel(i.date)}</span>`; };
-const dsub = i => (i.yearly ? fmt(i.date, 'dm') + ' · every year' : fmt(i.date, 'y'));
+function dwhen(i, yr) {
+  const m = yr ? 'y' : 'dm'; let s = fmt(i.date, m);
+  if (i.endDate && i.endDate > i.date) s += ' to ' + fmt(i.endDate, m);
+  if (i.time) s += ' · ' + i.time + (i.endTime ? ' to ' + i.endTime : '');
+  return s;
+}
+const dsub = i => (i.yearly ? dwhen(i, false) + ' · every year' : dwhen(i, true));
 function greet() { const h = new Date().getHours(); return (h < 12 ? 'Good morning, ' : (h < 18 ? 'Good afternoon, ' : 'Good evening, ')) + U[st.viewer]; }
 const sortTasks = (a, b) => { if (a.prio !== b.prio) return a.prio ? -1 : 1; return (a.date || '9999').localeCompare(b.date || '9999'); };
 
@@ -153,11 +192,11 @@ const HC = {
   },
   dates() {
     const l = items.filter(i => i.type === 'dates' && vis(i) && dleft(i) >= 0).sort((a, b) => dleft(a) - dleft(b)).slice(0, 3);
-    return card('dates', 'Important dates', 'dates', l.length ? l.map(i => { const n = dleft(i); return `<div class='rw tp' data-a='dv' data-id='${i.id}' tabindex='0' role='button'><div class='m'><div class='t'>${esc(i.title)}</div><div class='s'>${dsub(i)}</div>${i.lbl ? `<div class='tgs'>${ltag(i.lbl)}</div>` : ''}</div><div class='cd'><b class='sf'>${pad(n)}</b><small>${n === 0 ? 'today' : 'days'}</small></div><span class='chev' aria-hidden='true'>›</span></div>`; }).join('') : `<div class='none'>No upcoming dates.</div>`);
+    return card('dates', 'Important dates', 'dates', l.length ? l.map(i => { const inf = dinfo(i), n = inf.n; return `<div class='rw tp' data-a='dv' data-id='${i.id}' tabindex='0' role='button'><div class='m'><div class='t'>${esc(i.title)}</div><div class='s'>${dsub(i)}</div>${i.lbl ? `<div class='tgs'>${ltag(i.lbl)}</div>` : ''}</div><div class='cd'><b class='sf'>${inf.on ? 'Now' : pad(n)}</b><small>${inf.on ? 'day ' + inf.day + '/' + (inf.span + 1) : (n === 0 ? 'today' : 'days')}</small></div><span class='chev' aria-hidden='true'>›</span></div>`; }).join('') : `<div class='none'>No upcoming dates.</div>`);
   },
   tasks() {
     const tk = items.filter(i => i.type === 'tasks' && vis(i) && !i.done && assignedMe(i)).sort(sortTasks);
-    return card('tasks', 'Tasks · ' + tk.length + ' open', 'tasks', tk.length ? tk.slice(0, 3).map(i => {
+    return card('tasks', 'Tasks · ' + tk.length + ' open', 'todo', tk.length ? tk.slice(0, 3).map(i => {
       const sub = []; if (i.prio) sub.push('Priority'); if (i.scope === 'household') sub.push(whoTxt(i.assign)); if (i.repeat !== 'none') sub.push(i.repeat);
       return `<div class='rw'><button type='button' class='ck' data-a='tg' data-id='${i.id}' aria-label='Mark done'></button><div class='m' data-a='ed' data-id='${i.id}' tabindex='0' role='button'><div class='t'>${esc(i.title)}</div>${sub.length ? `<div class='s'>${esc(sub.join(' · '))}</div>` : ''}</div>${i.date && diff(i.date) <= 7 ? chip(i) : ''}</div>`;
     }).join('') : `<div class='none'>No open tasks. Nice!</div>`);
@@ -168,7 +207,7 @@ const HC = {
   },
   remind() {
     const l = items.filter(i => i.type === 'remind' && vis(i) && !i.done && alertsMe(i) && i.date === iso(0)).sort((a, b) => a.time.localeCompare(b.time));
-    return card('remind', 'Reminders today', 'remind', l.length ? l.map(i => `<div class='rw'><button type='button' class='ck' data-a='tg' data-id='${i.id}' aria-label='Mark done'></button><div class='m' data-a='ed' data-id='${i.id}' tabindex='0' role='button'><div class='t'>${esc(i.title)}</div><div class='s'>${i.time}${i.repeat !== 'none' ? ' · ' + i.repeat : ''}</div></div></div>`).join('') : `<div class='none'>No reminders today.</div>`);
+    return card('remind', 'Reminders today', 'todo', l.length ? l.map(i => `<div class='rw'><button type='button' class='ck' data-a='tg' data-id='${i.id}' aria-label='Mark done'></button><div class='m' data-a='ed' data-id='${i.id}' tabindex='0' role='button'><div class='t'>${esc(i.title)}</div><div class='s'>${i.time}${i.repeat !== 'none' ? ' · ' + i.repeat : ''}</div></div></div>`).join('') : `<div class='none'>No reminders today.</div>`);
   },
   place() {
     const pl = items.filter(i => i.type === 'places' && vis(i) && !i.done);
@@ -188,7 +227,7 @@ function row(i) {
   const k = i.type, isD = k === 'dates';
   const chk = isD ? '' : `<button type='button' class='ck${i.done ? ' on' : ''}' data-a='tg' data-id='${i.id}' aria-label='${i.done ? 'Mark not done' : 'Mark done'}'>${i.done ? '✓' : ''}</button>`;
   const sub = [], mt = []; let right = '', vn = '';
-  if (isD) { const n = dleft(i); sub.push(dsub(i)); if (i.lbl) mt.push(ltag(i.lbl)); right = `<div class='cd'><b class='sf'>${n < 0 ? 'Past' : pad(n)}</b><small>${n < 0 ? '' : (n === 0 ? 'today' : 'days')}</small></div><span class='chev' aria-hidden='true'>›</span>`; }
+  if (isD) { const inf = dinfo(i), n = inf.n; sub.push(dsub(i)); if (i.lbl) mt.push(ltag(i.lbl)); right = `<div class='cd'><b class='sf'>${inf.on ? 'Now' : (n < 0 ? 'Past' : pad(n))}</b><small>${inf.on ? 'day ' + inf.day + '/' + (inf.span + 1) : (n < 0 ? '' : (n === 0 ? 'today' : 'days'))}</small></div><span class='chev' aria-hidden='true'>›</span>`; }
   if (k === 'places') { if (i.note) sub.push(i.note); if (i.tag) mt.push(`<span class='tg'>${esc(i.tag)}</span>`); if (i.link) mt.push(`<button type='button' class='tg lk' data-a='lk' data-id='${i.id}'>Open link ↗</button>`); if (i.done && i.rating) mt.push(`<span class='stars' aria-label='${i.rating} stars'>${'★'.repeat(i.rating)}${'☆'.repeat(5 - i.rating)}</span>`); if (i.done && i.vnote) vn = `<div class='s'>Note: ${esc(i.vnote)}</div>`; }
   if (k === 'tasks') { if (i.date) sub.push('Due ' + fmt(i.date)); if (i.repeat !== 'none') sub.push('repeats ' + i.repeat); if (i.prio) mt.push(`<span class='tg pr'>⚑ Priority</span>`); if (i.scope === 'household') mt.push(`<span class='tg'>👤 ${whoTxt(i.assign)}</span>`); if (!i.done && i.date && diff(i.date) <= 1) right = chip(i); }
   if (k === 'grocery' && i.note) sub.push(i.note);
@@ -198,10 +237,11 @@ function row(i) {
   if (isD) return `<div class='rw tp' data-a='dv' data-id='${i.id}' tabindex='0' role='button'><div class='m'>${body}</div>${right}</div>`;
   return `<div class='rw${i.done ? ' done' : ''}'>${chk}<div class='m' data-a='ed' data-id='${i.id}' tabindex='0' role='button'>${body}</div>${right}</div>`;
 }
-function vList() {
-  const t = st.tab, td = iso(0); let h = '';
+function listFor(t, pre) {
+  const td = iso(0); let h = '';
   const l = items.filter(i => i.type === t && vis(i) && (st.filter === 'all' || i.scope === st.filter));
-  const grp = (n, a) => { if (a.length) h += `<div class='gh'>${n}</div><div class='gp'>${a.map(row).join('')}</div>`; };
+  const P = pre ? (t === 'tasks' ? 'Tasks · ' : 'Reminders · ') : '';
+  const grp = (n, a) => { if (a.length) h += `<div class='gh'>${P}${n}</div><div class='gp'>${a.map(row).join('')}</div>`; };
   if (t === 'dates') { const dk = i => { const n = dleft(i); return n < 0 ? 100000 - n : n; }; l.sort((a, b) => dk(a) - dk(b)); grp('Coming up', l.filter(i => dleft(i) >= 0)); grp('Past', l.filter(i => dleft(i) < 0)); }
   else if (t === 'places') { grp('To visit', l.filter(op)); grp('Visited', l.filter(dn)); }
   else if (t === 'tasks') { grp('To do', l.filter(op).sort(sortTasks)); grp('Done', l.filter(dn)); }
@@ -215,7 +255,13 @@ function vList() {
     const o2 = l.filter(op).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
     grp('Due now', o2.filter(i => i.date <= td)); grp('Upcoming', o2.filter(i => i.date > td)); grp('Done', l.filter(dn));
   }
-  return h || `<div class='empty'>Nothing here yet. Tap + to add a ${SN[t]}.</div>`;
+  return h;
+}
+function vList() {
+  const t = st.tab; let h = '';
+  (t === 'todo' ? ['tasks', 'remind'] : [t]).forEach(k => { h += listFor(k, t === 'todo'); });
+  if (t === 'dates' && items.some(i => i.type === 'dates' && vis(i) && (i.yearly || dleft(i) >= 0))) h += `<button type='button' class='eh' data-a='icalall'>Add all upcoming dates to iPhone Calendar</button>`;
+  return h || `<div class='empty'>Nothing here yet. Tap + to add ${t === 'todo' ? 'a task or reminder' : 'a ' + SN[t]}.</div>`;
 }
 function expRow(i) {
   const n = net(i), sub = (i.paid === st.viewer ? 'You' : U[i.paid]) + ' paid · ' + splitTxt(i) + ' · ' + fmt(i.date, 'dm'), c = cat(i.cat), cc = c ? ccol(c) : col('money');
@@ -243,15 +289,15 @@ function vMoney() {
 // ---------- Main render ----------
 function render() {
   if (!st.viewer) return;
-  const mn = st.scr === 'money', t = st.tab, home = !mn && t === 'today', key = mn ? 'money' : t;
+  const t = st.tab, mn = t === 'money', home = t === 'today', key = t;
   paint(ph, key);
   const T = TABS.find(x => x[0] === t);
   $('#hh-dt').textContent = today().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('#hh-dt').style.display = mn ? 'none' : ''; $('#hh-bk').style.display = mn ? '' : 'none';
+  themeBtn();
   $('#hh-h1').textContent = mn ? 'Money' : (home ? greet() : T[2]);
   $('#hh-sub').innerHTML = (home || mn) ? '' : `<div class='seg' role='group' aria-label='Filter'>${[['all', 'All'], ['household', 'Household'], ['personal', 'Personal']].map(f => `<button type='button' data-a='fl' data-v='${f[0]}' class='${st.filter === f[0] ? 'on' : ''}' aria-pressed='${st.filter === f[0]}'>${f[1]}</button>`).join('')}</div>`;
   $('#hh-ct').innerHTML = loading ? `<div class='empty'>Loading…</div>` : (mn ? vMoney() : (home ? vHome() : vList()));
-  const ac = attention().length, at = mn ? 'today' : t;
+  const ac = attention().length, at = t;
   $('#hh-tb').innerHTML = TABS.map(x => { const on = x[0] === at, c = col(x[0]); return `<button type='button' data-a='tab' data-v='${x[0]}' aria-label='${x[1]}' ${on ? `aria-current='page'` : ''}><span class='bx' style='background:${on ? c : tint(x[0], st.theme === 'dk' ? .16 : .14)};color:${on ? (st.theme === 'dk' ? '#121a17' : '#ffffff') : c}'>${svg(x[0], 21)}</span><span style='color:${c};font-weight:${on ? 700 : 500}'>${x[1]}</span>${x[0] === 'today' && ac ? `<b class='bdg'>${ac}</b>` : ''}</button>`; }).join('');
 }
 let tt = null;
@@ -262,6 +308,12 @@ function pills(k, o, lb, cls) {
   let h = `<div class='lbl'>${lb}</div><div class='pg ${cls || ''}' role='group' aria-label='${lb}'>`;
   o.forEach(x => { const on = String(st.f[k]) === String(x[0]); h += `<button type='button' data-a='pk' data-k='${k}' data-v='${esc(x[0])}' class='${on ? 'on' : ''}' aria-pressed='${on}'>${x[1]}</button>`; });
   return h + '</div>';
+}
+function multi(k, o, lb) {
+  const cur = Array.isArray(st.f[k]) ? st.f[k] : [];
+  let h = `<div class='lbl'>${lb}</div><div class='pg' role='group' aria-label='${lb}'>`;
+  o.forEach(x => { const on = cur.indexOf(x[0]) >= 0; h += `<button type='button' data-a='mp' data-k='${k}' data-v='${x[0]}' class='${on ? 'on' : ''}' aria-pressed='${on}'>${x[1]}</button>`; });
+  return h + `</div><div class='hint'>Tick as many as you like. For real phone alerts, add the date to your iPhone Calendar.</div>`;
 }
 const inp = (k, lb, ty, pl, ex) => `<label for='hh-f-${k}'>${lb}</label><input class='in' id='hh-f-${k}' data-f='${k}' type='${ty || 'text'}' ${ex || ''} maxlength='120' value='${esc(st.f[k] == null ? '' : st.f[k])}' placeholder='${pl || ''}'>`;
 const area = (k, lb, pl) => `<label for='hh-f-${k}'>${lb}</label><textarea class='in' id='hh-f-${k}' data-f='${k}' rows='3' maxlength='300' placeholder='${pl || ''}'>${esc(st.f[k] || '')}</textarea>`;
@@ -310,25 +362,26 @@ function renderSheet() {
     const s = find(st.editId); if (!s) { closeSheet(); return; }
     h += `<h2 class='sf'>${esc((s.from === st.viewer ? 'You' : U[s.from]) + ' paid ' + (s.to === st.viewer ? 'you' : U[s.to]))}</h2><div class='s'>${fmt(s.date, 'dm')} · ${esc(s.how)}</div><div class='bigam sf'>${rm(s.amt)}</div>${s.note ? `<div class='nt'><small>Note</small>${esc(s.note)}</div>` : ''}<div class='err' id='hh-er'></div><div class='btns'><button type='button' data-a='cn'>Close</button><button type='button' class='dl' data-a='dl'>Delete</button></div>`;
   } else if (M === 'pick') {
-    h += `<h2 class='sf'>Add something</h2><div class='pick'>`;
-    [['money', 'Expense'], ['dates', 'Important date'], ['places', 'Place to visit'], ['tasks', 'Task'], ['grocery', 'Grocery item'], ['remind', 'Reminder']].forEach(x => { h += `<button type='button' data-a='pnew' data-v='${x[0]}' style='background:${tint(x[0], st.theme === 'dk' ? .22 : .14)}'><span style='color:${col(x[0])}'>${svg(x[0], 22)}</span>${x[1]}</button>`; });
+    h += `<h2 class='sf'>${st.pk ? 'Task or reminder' : 'Add something'}</h2><div class='pick'>`;
+    [['money', 'Expense'], ['dates', 'Important date'], ['places', 'Place to visit'], ['tasks', 'Task'], ['grocery', 'Grocery item'], ['remind', 'Reminder']].filter(x => !st.pk || st.pk.indexOf(x[0]) >= 0).forEach(x => { h += `<button type='button' data-a='pnew' data-v='${x[0]}' style='background:${tint(x[0], st.theme === 'dk' ? .22 : .14)}'><span style='color:${col(x[0])}'>${svg(x[0], 22)}</span>${x[1]}</button>`; });
     h += `</div><div class='btns' style='margin-top:14px'><button type='button' data-a='cn'>Cancel</button></div>`;
   } else if (M === 'layout') {
     h += `<h2 class='sf'>Edit Home</h2><div class='hint' style='margin:0 0 6px'>Choose what shows on ${esc(U[st.viewer])}'s Home. Drag ☰ or use the arrows to reorder.</div><div id='hh-ll'>`;
     LAY.forEach((c, i, a) => { h += `<div class='er' data-cid='${c.id}'><button type='button' class='sw${c.on ? ' on' : ''}' data-a='lt' data-c='${c.id}' role='switch' aria-checked='${c.on ? 'true' : 'false'}' aria-label='Show ${cname(c.id)}'><i></i></button><span class='en'>${cname(c.id)}</span><button type='button' class='ar' data-a='lu' data-c='${c.id}' aria-label='Move ${cname(c.id)} up'${i === 0 ? ' disabled' : ''}>▲</button><button type='button' class='ar' data-a='ld' data-c='${c.id}' aria-label='Move ${cname(c.id)} down'${i === a.length - 1 ? ' disabled' : ''}>▼</button><span class='dh' aria-hidden='true'>☰</span></div>`; });
     h += `</div><div class='btns' style='margin-top:14px'><button type='button' class='sv' data-a='cn'>Done</button></div>`;
   } else if (M === 'view') {
-    const i = find(st.editId); if (!i) { closeSheet(); return; } const n = dleft(i);
-    h += `<h2 class='sf'>${esc(i.title)}</h2><div class='s'>${dsub(i)}${i.scope === 'personal' ? ' · Private' : ''}</div>${i.lbl ? `<div class='tgs'>${ltag(i.lbl)}</div>` : ''}<div class='big sf'>${n < 0 ? 'Past' : pad(n)}</div><div class='s'>${n < 0 ? 'This date has passed' : (n === 0 ? 'It is today' : (n === 1 ? 'day to go' : 'days to go'))}</div><div class='nt'><small>Notes</small>${i.note ? esc(i.note) : `<span class='mu2'>No notes added</span>`}</div><div class='nt'><small>Remind me</small>${lab(REM, i.remind)}</div><div class='btns' style='margin-top:14px'><button type='button' data-a='cn'>Close</button><button type='button' class='sv' data-a='ed' data-id='${i.id}'>Edit</button></div>`;
+    const i = find(st.editId); if (!i) { closeSheet(); return; } const inf = dinfo(i), n = inf.n;
+    h += `<h2 class='sf'>${esc(i.title)}</h2><div class='s'>${dsub(i)}${i.scope === 'personal' ? ' · Private' : ''}</div>${i.lbl ? `<div class='tgs'>${ltag(i.lbl)}</div>` : ''}<div class='big sf'>${inf.on ? 'Now' : (n < 0 ? 'Past' : pad(n))}</div><div class='s'>${inf.on ? 'Ongoing, day ' + inf.day + ' of ' + (inf.span + 1) : (n < 0 ? 'This date has passed' : (n === 0 ? 'It is today' : (n === 1 ? 'day to go' : 'days to go')))}</div><div class='nt'><small>Notes</small>${i.note ? esc(i.note) : `<span class='mu2'>No notes added</span>`}</div><div class='nt'><small>Remind me</small>${remList(i).length ? remList(i).slice().sort((a, b) => b - a).map(d => lab(REM, d)).join(', ') : 'No reminder'}</div><div class='btns' style='margin-top:14px'><button type='button' class='sv' data-a='ical' data-id='${i.id}'>Add to iPhone Calendar</button></div><div class='btns'><button type='button' data-a='cn'>Close</button><button type='button' data-a='ed' data-id='${i.id}'>Edit</button></div>`;
   } else if (M === 'labels') {
     h += `<h2 class='sf'>Colour labels</h2><div class='hint' style='margin-top:0'>Shared by you and ${esc(U[st.viewer === 'me' ? 'wife' : 'me'])}. Type a new name to rename.</div>`;
-    LBL.forEach(L => { h += `<div class='lr'><span class='lsq' style='background:${lcol(L)}'></span><input class='in' data-l='${L.id}' maxlength='20' value='${esc(L.n)}' aria-label='Name for this colour'></div>`; });
+    LBL.forEach(L => { h += `<div class='lr'><span class='lsq' style='background:${lcol(L)}'></span><input class='in' data-l='${L.id}' maxlength='20' value='${esc(L.n)}' aria-label='Name for this colour'><button type='button' class='ar' data-a='ldel' data-ld='${L.id}' aria-label='Delete ${esc(L.n)}'>✕</button></div>`; });
+    if (!LBL.length) h += `<div class='hint'>No colour labels. Tap + Add a colour to make one.</div>`;
     if (LBL.length < 10) h += `<button type='button' class='linkb' data-a='ladd'>+ Add a colour</button>`;
     h += `<div class='err' id='hh-er'></div><div class='btns'><button type='button' data-a='lback'>Back</button><button type='button' class='sv' data-a='lsave'>Save names</button></div>`;
   } else {
     h += `<h2 class='sf'>${st.editId ? 'Edit' : 'New'} ${SN[t]}</h2>` + inp('title', t === 'grocery' ? 'Item' : (t === 'dates' ? 'Occasion' : (t === 'places' ? 'Place' : 'Title')), 'text') + pills('scope', [['household', 'Household (both)'], ['personal', 'Personal (only me)']], 'Who sees this');
-    if (t === 'dates') h += inp('date', 'Date', 'date') + pills('lbl', lblOpts(), 'Colour label (optional)', 'lp') + `<button type='button' class='linkb' data-a='lbls'>Edit colour names</button>` + pills('yearly', [[true, 'Every year'], [false, 'One time']], 'Repeat') + pills('remind', REM, 'Remind me') + area('note', 'Notes (optional)', 'Gift ideas, booking details');
-    if (t === 'places') { h += inp('note', 'Note (optional)', 'text') + pills('tag', TAGS, 'Tag (optional)') + inp('link', 'Link (optional)', 'url', 'Google Maps, Instagram or website'); if (f.done) h += stars() + inp('vnote', 'Notes after visiting', 'text'); }
+    if (t === 'dates') h += `<div class='two'><div>${inp('date', 'Start date', 'date')}</div><div>${inp('endDate', 'End date (optional)', 'date')}</div></div><div class='two'><div>${inp('time', 'Start time (optional)', 'time')}</div><div>${inp('endTime', 'End time (optional)', 'time')}</div></div><button type='button' class='linkb' data-a='clr' data-v='end'>Clear end date</button> <button type='button' class='linkb' data-a='clr' data-v='times'>Clear times</button><div class='hint'>Leave the end date empty for a single day.</div>` + pills('lbl', lblOpts(), 'Colour label (optional)', 'lp') + `<button type='button' class='linkb' data-a='lbls'>Edit colour names</button>` + pills('yearly', [[true, 'Every year'], [false, 'One time']], 'Repeat') + multi('reminders', REMD, 'Remind me') + area('note', 'Notes (optional)', 'Gift ideas, booking details');
+    if (t === 'places') { h += inp('note', 'Note (optional)', 'text') + pills('tag', TAGS, 'Tag (optional)') + inp('link', 'Link (optional)', 'url', 'Google Maps, Instagram or website') + `<button type='button' class='linkb' data-a='paste'>Paste link from clipboard</button>`; if (f.done) h += stars() + inp('vnote', 'Notes after visiting', 'text'); }
     if (t === 'tasks') { h += inp('date', 'Due date (optional)', 'date') + pills('repeat', REP, 'Repeat') + pills('prio', [[false, 'Normal'], [true, '⚑ Priority']], 'Priority'); if (f.scope === 'household') h += pills('assign', whoOpts(), 'Assign to'); }
     if (t === 'grocery') h += inp('note', 'Note (optional)', 'text', 'e.g. 2 bottles, brand');
     if (t === 'remind') { h += `<div class='two'><div>${inp('date', 'Date', 'date')}</div><div>${inp('time', 'Time', 'time')}</div></div>` + pills('repeat', REP, 'Repeat') + pills('when', WHEN, 'Alert me'); h += f.scope === 'household' ? pills('alert', whoOpts(), 'Who gets alerted') : `<div class='hint'>Personal reminders only alert you.</div>`; }
@@ -339,12 +392,14 @@ function renderSheet() {
 const pnPaint = k => paint($('#hh-pn'), k);
 function openSh() { $('#hh-sh').classList.add('open'); $('#hh-pn').scrollTop = 0; }
 function closeSheet() { $('#hh-sh').classList.remove('open'); st.mode = null; st.editId = null; st.back = null; }
-function openPick() { st.mode = 'pick'; st.editId = null; pnPaint('today'); renderSheet(); openSh(); }
+function openPick(only) { st.mode = 'pick'; st.editId = null; st.pk = only || null; pnPaint(only ? 'todo' : 'today'); renderSheet(); openSh(); }
 function openLayout() { const sc = $('#hh-pn').scrollTop; st.mode = 'layout'; pnPaint('today'); renderSheet(); $('#hh-sh').classList.add('open'); $('#hh-pn').scrollTop = sc; }
-const defs = t => ({ title: '', note: '', scope: st.filter === 'personal' ? 'personal' : 'household', date: t === 'remind' ? iso(0) : '', time: '09:00', yearly: true, remind: 1, lbl: '', tag: '', link: '', rating: 0, vnote: '', assign: 'both', repeat: 'none', prio: false, alert: 'both', when: 0, done: false, doneAt: 0 });
+const defs = t => Object.assign({ title: '', note: '', scope: st.filter === 'personal' ? 'personal' : 'household', date: t === 'remind' ? iso(0) : '', time: '09:00', yearly: true, remind: 1, lbl: '', tag: '', link: '', rating: 0, vnote: '', assign: 'both', repeat: 'none', prio: false, alert: 'both', when: 0, done: false, doneAt: 0 }, t === 'dates' ? { time: '', endDate: '', endTime: '', reminders: [], remind: -1 } : {});
 function openSheet(id, type) {
   const it = id ? find(id) : null; st.mode = 'edit'; st.editId = it ? it.id : null; st.type = it ? it.type : type;
-  st.f = it ? { ...it } : defs(type); pnPaint(st.type); renderSheet(); openSh();
+  st.f = it ? { ...it } : defs(type);
+  if (st.type === 'dates' && !Array.isArray(st.f.reminders)) st.f.reminders = remList(st.f);
+  pnPaint(st.type); renderSheet(); openSh();
   const e = $('#hh-f-title'); if (e && !it) e.focus();
 }
 function openVisit(it) { st.mode = 'visit'; st.editId = it.id; st.type = 'places'; st.f = { title: it.title, rating: it.rating || 0, vnote: it.vnote || '' }; pnPaint('places'); renderSheet(); openSh(); }
@@ -368,6 +423,46 @@ function reflow(k, v) {
   const b = Array.from(pn.querySelectorAll('[data-k]')).find(x => x.dataset.k === k && x.dataset.v === v); if (b) b.focus();
 }
 function syncLabels() { $('#hh-pn').querySelectorAll('[data-l]').forEach(e => { const L = lbl(e.dataset.l), v = e.value.trim(); if (L && v) L.n = v.slice(0, 20); }); }
+
+function rr() { const pn = $('#hh-pn'), sc = pn.scrollTop; renderSheet(); pn.scrollTop = sc; }
+function nextCol() { const used = {}; LBL.forEach(L => { used[L.c % 10] = 1; }); for (let c = 0; c < 10; c++) if (!used[c]) return c; return LBL.length % 10; }
+
+// ---------- Calendar file (.ics) ----------
+const p2 = n => ('0' + n).slice(-2);
+const icsD = d => d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate());
+const icsDT = d => icsD(d) + 'T' + p2(d.getHours()) + p2(d.getMinutes()) + '00';
+const icsEsc = v => String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+const icsFold = line => { let o = ''; while (line.length > 60) { o += line.slice(0, 60) + '\r\n '; line = line.slice(60); } return o + line; };
+const TM = /^[0-9][0-9]:[0-9][0-9]/;
+function icsEvent(i) {
+  const sd = parse(i.date); if (!sd) return '';
+  const ex = parse(i.endDate), span = (ex && i.endDate > i.date) ? Math.round((ex - sd) / 86400000) : 0;
+  const ed = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() + span);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const timed = TM.test(i.time || ''), L = ['BEGIN:VEVENT', 'UID:' + i.id + '@homehub', 'DTSTAMP:' + stamp, 'SUMMARY:' + icsEsc(i.title)];
+  if (!timed) { L.push('DTSTART;VALUE=DATE:' + icsD(sd), 'DTEND;VALUE=DATE:' + icsD(new Date(ed.getFullYear(), ed.getMonth(), ed.getDate() + 1))); }
+  else {
+    const h = +i.time.slice(0, 2), m = +i.time.slice(3, 5), s = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), h, m);
+    let e = TM.test(i.endTime || '') ? new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), +i.endTime.slice(0, 2), +i.endTime.slice(3, 5)) : new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), h, m + 60);
+    if (e <= s) e = new Date(s.getTime() + 3600000);
+    L.push('DTSTART:' + icsDT(s), 'DTEND:' + icsDT(e));
+  }
+  if (i.note) L.push('DESCRIPTION:' + icsEsc(i.note));
+  if (i.yearly) L.push('RRULE:FREQ=YEARLY');
+  remList(i).slice().sort((a, b) => b - a).forEach(d => {
+    let trg; if (timed) trg = d ? '-PT' + (d * 1440) + 'M' : 'PT0S'; else { const mi = d * 1440 - 540; trg = mi > 0 ? '-PT' + mi + 'M' : 'PT' + (-mi) + 'M'; }
+    L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(i.title), 'TRIGGER:' + trg, 'END:VALARM');
+  });
+  L.push('END:VEVENT'); return L.map(icsFold).join('\r\n');
+}
+const icsFile = list => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home Hub//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Home Hub'].concat(list.map(icsEvent).filter(Boolean), ['END:VCALENDAR']).join('\r\n') + '\r\n';
+const icsName = t => ((String(t || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'date').toLowerCase()) + '.ics';
+function dlIcs(file) { const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
+function sendIcs(name, text) {
+  let file; try { file = new File([text], name, { type: 'text/calendar' }); } catch (x) { toast('This phone cannot make a calendar file.'); return; }
+  if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Home Hub' }).catch(e => { if (!e || e.name !== 'AbortError') dlIcs(file); });
+  else dlIcs(file);
+}
 
 // ---------- Save actions ----------
 function saveExp() {
@@ -398,6 +493,18 @@ function save() {
   if (t === 'remind' && !/^[0-9][0-9]:[0-9][0-9]/.test(f.time || '')) { bad('Please pick a time.'); return; }
   if (t === 'tasks' && f.date && !parse(f.date)) { bad('That date does not look right.'); return; }
   if (t === 'tasks' && f.repeat !== 'none' && !parse(f.date)) { bad('Repeating tasks need a due date.'); return; }
+  if (t === 'dates') {
+    f.endDate = String(f.endDate || '').trim(); f.time = String(f.time || '').trim(); f.endTime = String(f.endTime || '').trim();
+    if (f.endDate && !parse(f.endDate)) { bad('That end date does not look right.'); return; }
+    if (f.endDate && f.endDate < f.date) { bad('The end date must be on or after the start date.'); return; }
+    if (f.endDate === f.date) f.endDate = '';
+    if ((f.time && !TM.test(f.time)) || (f.endTime && !TM.test(f.endTime))) { bad('That time does not look right.'); return; }
+    if (f.endTime && !f.time) { bad('Add a start time too, or clear the end time.'); return; }
+    if (f.endTime && !f.endDate && f.endTime <= f.time) { bad('The end time must be after the start time.'); return; }
+    f.reminders = (Array.isArray(f.reminders) ? f.reminders : []).map(Number).filter((v, ix, a) => isFinite(v) && a.indexOf(v) === ix).sort((a, b) => b - a);
+    f.remind = f.reminders.length ? f.reminders[0] : -1;
+    if (f.lbl && !lbl(f.lbl)) f.lbl = '';
+  }
   let l = String(f.link || '').trim();
   if (l) { const lo = l.toLowerCase(); if (lo.indexOf('http://') !== 0 && lo.indexOf('https://') !== 0) l = 'https://' + l; const host = (l.split('//')[1] || '').split('/')[0]; if (host.indexOf('.') < 1 || l.indexOf(' ') >= 0) { bad('That link does not look right.'); return; } }
   f.link = l; if (f.scope === 'personal') f.owner = st.viewer;
@@ -426,10 +533,10 @@ document.addEventListener('click', e => {
   const a = el.dataset.a, id = el.dataset.id;
   if (a === 'tab') { st.scr = 'tab'; st.tab = el.dataset.v; $('#hh-ct').scrollTop = 0; render(); }
   else if (a === 'back') { st.scr = 'tab'; st.tab = 'today'; render(); $('#hh-ct').scrollTop = 0; }
-  else if (a === 'openm') { st.scr = 'money'; render(); $('#hh-ct').scrollTop = 0; }
+  else if (a === 'openm') { st.scr = 'tab'; st.tab = 'money'; render(); $('#hh-ct').scrollTop = 0; }
   else if (a === 'so') { D.signOutNow(); }
   else if (a === 'fl') { st.filter = el.dataset.v; render(); }
-  else if (a === 'add') { if (st.scr === 'money') openExp(null); else if (st.tab === 'today') openPick(); else openSheet(null, st.tab); }
+  else if (a === 'add') { if (st.tab === 'money') openExp(null); else if (st.tab === 'today') openPick(); else if (st.tab === 'todo') openPick(['tasks', 'remind']); else openSheet(null, st.tab); }
   else if (a === 'addexp') openExp(null);
   else if (a === 'pnew') { if (el.dataset.v === 'money') openExp(null); else openSheet(null, el.dataset.v); }
   else if (a === 'settle') openSettle();
@@ -439,7 +546,7 @@ document.addEventListener('click', e => {
   else if (a === 'lt') { const c = LAY.find(x => x.id === el.dataset.c), onN = LAY.filter(x => x.on).length; if (c.on && onN <= 1) { toast('Keep at least one card on'); return; } c.on = c.on ? 0 : 1; saveLay(); render(); openLayout(); }
   else if (a === 'lu') moveCard(el.dataset.c, -1);
   else if (a === 'ld') moveCard(el.dataset.c, 1);
-  else if (a === 'odgo') { const od = overdue(); st.scr = 'tab'; st.tab = od.some(i => i.type === 'tasks') ? 'tasks' : 'remind'; render(); }
+  else if (a === 'odgo') { st.scr = 'tab'; st.tab = 'todo'; $('#hh-ct').scrollTop = 0; render(); }
   else if (a === 'ed') openSheet(id);
   else if (a === 'dv') openDetail(id);
   else if (a === 'tg') toggle(id);
@@ -450,13 +557,29 @@ document.addEventListener('click', e => {
   else if (a === 'cm') { syncIn(); st.f.cmode = el.dataset.v; seedCustom(); reflow('cm', el.dataset.v); }
   else if (a === 'sq') { syncIn(); const bb = Math.abs(bal()); st.f.amt = plain(el.dataset.v === 'full' ? bb : Math.floor(bb / 2)); const sc = $('#hh-pn').scrollTop; renderSheet(); $('#hh-pn').scrollTop = sc; }
   else if (a === 'lbls') { syncIn(); st.back = { type: st.type, editId: st.editId, f: st.f }; st.mode = 'labels'; pnPaint('dates'); renderSheet(); $('#hh-pn').scrollTop = 0; }
-  else if (a === 'ladd') { syncLabels(); if (LBL.length < 10) LBL.push({ id: 'L' + (Date.now() % 100000), n: 'New label', c: LBL.length }); D.saveLabels(LBL).catch(fail); renderSheet(); }
+  else if (a === 'ladd') { syncLabels(); if (LBL.length < 10) LBL.push({ id: 'L' + (Date.now() % 100000), n: 'New label', c: nextCol() }); D.saveLabels(LBL).catch(fail); renderSheet(); }
   else if (a === 'lsave' || a === 'lback') {
     if (a === 'lsave') { syncLabels(); D.saveLabels(LBL).catch(fail); toast('Colour names saved'); }
     const bk = st.back;
     if (bk) { st.mode = 'edit'; st.type = bk.type; st.editId = bk.editId; st.f = bk.f; st.back = null; pnPaint(st.type); renderSheet(); } else closeSheet();
     render();
   }
+  else if (a === 'theme') { themePref = themePref === 'auto' ? 'light' : (themePref === 'light' ? 'dark' : 'auto'); try { localStorage.setItem('hh-theme', themePref); } catch (x) { } applyTheme(); render(); toast(themePref === 'auto' ? 'Colour mode: Auto (follows your iPhone)' : (themePref === 'light' ? 'Colour mode: Day' : 'Colour mode: Dark')); }
+  else if (a === 'mp') { syncIn(); const k = el.dataset.k, v = Number(el.dataset.v), cur = Array.isArray(st.f[k]) ? st.f[k].slice() : [], ix = cur.indexOf(v); if (ix >= 0) cur.splice(ix, 1); else cur.push(v); st.f[k] = cur; reflow(k, el.dataset.v); }
+  else if (a === 'clr') { syncIn(); if (el.dataset.v === 'end') st.f.endDate = ''; else { st.f.time = ''; st.f.endTime = ''; } rr(); }
+  else if (a === 'paste') {
+    syncIn();
+    if (!navigator.clipboard || !navigator.clipboard.readText) { toast('Paste is not available here. Long-press the link box and paste.'); return; }
+    navigator.clipboard.readText().then(tx => {
+      const mm = String(tx || '').match(/https?:\/\/[^\s]+/);
+      if (!mm) { toast('No link found. Copy the link in Instagram first.'); return; }
+      if (st.mode !== 'edit') return;
+      st.f.link = mm[0]; rr(); toast(st.f.title ? 'Link pasted' : 'Link pasted. Now type the place name.');
+    }).catch(() => toast('Could not paste. Long-press the link box and paste.'));
+  }
+  else if (a === 'ical') { const it = find(id); if (it) sendIcs(icsName(it.title), icsFile([it])); }
+  else if (a === 'icalall') { const l = items.filter(i => i.type === 'dates' && vis(i) && (i.yearly || dleft(i) >= 0)); if (!l.length) { toast('No upcoming dates'); return; } sendIcs('home-hub-dates.ics', icsFile(l)); }
+  else if (a === 'ldel') { if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Sure?'; return; } syncLabels(); LBL = LBL.filter(L => L.id !== el.dataset.ld); D.saveLabels(LBL).catch(fail); renderSheet(); toast('Colour label deleted'); }
   else if (a === 'sv') { if (st.mode === 'exp') saveExp(); else if (st.mode === 'settle') saveSet(); else save(); }
   else if (a === 'cn') closeSheet();
   else if (a === 'dl') {
@@ -526,7 +649,7 @@ function stopSync() { unsubs.forEach(u => { try { u(); } catch (x) { } }); unsub
 function startSync() {
   stopSync(); loading = true;
   unsubs.push(D.watchItems(st.viewer, list => { items = list; loading = false; render(); }, onErr));
-  unsubs.push(D.watchLabels(l => { if (l && l.length) LBL = l; render(); }, onErr));
+  unsubs.push(D.watchLabels(l => { if (Array.isArray(l)) LBL = l; render(); }, onErr));
   unsubs.push(D.watchLayout(st.viewer, l => {
     if (l && l.length) { const known = {}; CARDS.forEach(c => { known[c[0]] = 1; }); const kept = l.filter(c => known[c.id]); const have = {}; kept.forEach(c => { have[c.id] = 1; }); defLay().forEach(c => { if (!have[c.id]) kept.push(c); }); LAY = kept; }
     render();
