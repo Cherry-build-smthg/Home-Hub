@@ -2,7 +2,7 @@
 import { PEOPLE } from './firebase-config.js';
 import * as D from './data.js';
 
-const VER = 'v1.1.2';
+const VER = 'v1.1.3';
 const U = { me: PEOPLE.me.name, wife: PEOPLE.wife.name };
 const $ = s => document.querySelector(s);
 const ph = $('#app');
@@ -38,6 +38,7 @@ const ICON = {
   todo: `<rect x='3.5' y='3.5' width='17' height='17' rx='4'/><path d='M8 12l3 3 5-6'/>`,
   sun: `<circle cx='12' cy='12' r='4'/><path d='M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'/>`,
   moon: `<path d='M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z'/>`,
+  refresh: `<path d='M20 11a8 8 0 1 0-2.3 5.7'/><path d='M20 4v7h-7'/>`,
   auto: `<circle cx='12' cy='12' r='8.5'/><path d='M12 3.5v17a8.5 8.5 0 0 0 0-17z' fill='currentColor'/>`
 };
 const svg = (k, s) => `<svg width='${s}' height='${s}' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>${ICON[k]}</svg>`;
@@ -61,6 +62,7 @@ function applyTheme() {
 applyTheme();
 mq.addEventListener('change', () => { applyTheme(); render(); });
 function themeBtn() {
+  const rf = $('#hh-rf'); if (rf && !rf.firstChild) rf.innerHTML = svg('refresh', 19);
   const b = $('#hh-th'); if (!b) return;
   b.innerHTML = svg(themePref === 'dark' ? 'moon' : (themePref === 'light' ? 'sun' : 'auto'), 19);
   b.setAttribute('aria-label', 'Colour mode: ' + (themePref === 'auto' ? 'Auto' : (themePref === 'light' ? 'Day' : 'Dark')) + '. Tap to change');
@@ -469,6 +471,21 @@ function shareIcs(name, text) { // backup: the share sheet (Save to Files, then 
 }
 const upcoming = () => items.filter(i => i.type === 'dates' && vis(i) && (i.yearly || dleft(i) >= 0));
 
+// ---------- Refresh and update check ----------
+async function doRefresh() {
+  toast('Updating…');
+  try {
+    if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r => r.unregister())); }
+    if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }
+    await Promise.all(['./', './index.html', './app.js', './data.js', './styles.css', './firebase-config.js', './sw.js', './manifest.webmanifest'].map(u => fetch(u, { cache: 'reload' }).catch(() => { })));
+  } catch (x) { }
+  location.reload();
+}
+function checkUpdate() { // asks the site which version is live; shows the green bar if it is not this one
+  if (!st.viewer) return;
+  fetch('./app.js', { cache: 'no-store' }).then(r => r.text()).then(t => { const m = t.match(/const VER = '([^']+)'/); $('#hh-up').hidden = !(m && m[1] !== VER); }).catch(() => { });
+}
+
 // ---------- Save actions ----------
 function saveExp() {
   syncIn(); const f = st.f, t = String(f.title || '').trim();
@@ -569,6 +586,7 @@ document.addEventListener('click', e => {
     if (bk) { st.mode = 'edit'; st.type = bk.type; st.editId = bk.editId; st.f = bk.f; st.back = null; pnPaint(st.type); renderSheet(); } else closeSheet();
     render();
   }
+  else if (a === 'refresh') doRefresh();
   else if (a === 'theme') { themePref = themePref === 'auto' ? 'light' : (themePref === 'light' ? 'dark' : 'auto'); try { localStorage.setItem('hh-theme', themePref); } catch (x) { } applyTheme(); render(); toast(themePref === 'auto' ? 'Colour mode: Auto (follows your iPhone)' : (themePref === 'light' ? 'Colour mode: Day' : 'Colour mode: Dark')); }
   else if (a === 'mp') { syncIn(); const k = el.dataset.k, v = Number(el.dataset.v), cur = Array.isArray(st.f[k]) ? st.f[k].slice() : [], ix = cur.indexOf(v); if (ix >= 0) cur.splice(ix, 1); else cur.push(v); st.f[k] = cur; reflow(k, el.dataset.v); }
   else if (a === 'clr') { syncIn(); if (el.dataset.v === 'end') st.f.endDate = ''; else { st.f.time = ''; st.f.endTime = ''; } rr(); }
@@ -623,7 +641,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter' && t.dataset.f && t.tagName !== 'TEXTAREA' && t.type !== 'date' && t.type !== 'time') { e.preventDefault(); if (st.mode === 'exp') saveExp(); else if (st.mode === 'settle') saveSet(); else save(); }
 });
 // Refresh "today" when the app is opened again
-document.addEventListener('visibilitychange', () => { if (!document.hidden && st.viewer) render(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && st.viewer) { render(); checkUpdate(); } });
 
 // ---------- Sign-in screen ----------
 let lgWho = localStorage.getItem('hh-who') || 'me';
@@ -640,7 +658,7 @@ function authMsg(err) {
   return 'Could not sign in. ' + c;
 }
 function showLogin(msg) { $('#boot').hidden = true; ph.hidden = true; $('#login').hidden = false; closeSheet(); drawWho(); $('#lg-err').textContent = msg || ''; }
-function showApp() { $('#boot').hidden = true; $('#login').hidden = true; ph.hidden = false; render(); }
+function showApp() { $('#boot').hidden = true; $('#login').hidden = true; ph.hidden = false; render(); checkUpdate(); }
 $('#lg-form').addEventListener('submit', e => {
   e.preventDefault(); const pw = $('#lg-pw').value, b = $('#lg-go');
   if (!pw) { $('#lg-err').textContent = 'Enter your password.'; return; }

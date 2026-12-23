@@ -1,5 +1,5 @@
 // sw.js: lets Home Hub open offline. Change the version number when you update the app.
-const VERSION = 'hh-v4';
+const VERSION = 'hh-v5';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './data.js', './firebase-config.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
