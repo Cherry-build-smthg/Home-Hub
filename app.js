@@ -142,10 +142,13 @@ function dotsFor(ds) {
   return o.slice(0, 3);
 }
 const chip = i => { const d = diff(i.date); return `<span class='ch ${d < 0 ? 'od' : (d === 0 ? 'hot' : '')}'>${rel(i.date)}</span>`; };
+// Dates saved by v1.0.1 carried a hidden 09:00. Only dates saved by v1.1 (they have a reminders list) can have a real time.
+const dtm = i => (Array.isArray(i.reminders) ? String(i.time || '') : '');
+const dtm2 = i => (dtm(i) ? String(i.endTime || '') : '');
 function dwhen(i, yr) {
   const m = yr ? 'y' : 'dm'; let s = fmt(i.date, m);
   if (i.endDate && i.endDate > i.date) s += ' to ' + fmt(i.endDate, m);
-  if (i.time) s += ' · ' + i.time + (i.endTime ? ' to ' + i.endTime : '');
+  if (dtm(i)) s += ' · ' + dtm(i) + (dtm2(i) ? ' to ' + dtm2(i) : '');
   return s;
 }
 const dsub = i => (i.yearly ? dwhen(i, false) + ' · every year' : dwhen(i, true));
@@ -260,7 +263,7 @@ function listFor(t, pre) {
 function vList() {
   const t = st.tab; let h = '';
   (t === 'todo' ? ['tasks', 'remind'] : [t]).forEach(k => { h += listFor(k, t === 'todo'); });
-  if (t === 'dates' && items.some(i => i.type === 'dates' && vis(i) && (i.yearly || dleft(i) >= 0))) h += `<button type='button' class='eh' data-a='icalall'>Add all upcoming dates to iPhone Calendar</button>`;
+  if (t === 'dates' && upcoming().length) h += `<button type='button' class='eh' data-a='icalall'>Add all upcoming dates to iPhone Calendar</button><div class='who'><button type='button' class='linkb' data-a='icalallshare'>Calendar did not open? Share the file instead</button></div>`;
   return h || `<div class='empty'>Nothing here yet. Tap + to add ${t === 'todo' ? 'a task or reminder' : 'a ' + SN[t]}.</div>`;
 }
 function expRow(i) {
@@ -371,7 +374,7 @@ function renderSheet() {
     h += `</div><div class='btns' style='margin-top:14px'><button type='button' class='sv' data-a='cn'>Done</button></div>`;
   } else if (M === 'view') {
     const i = find(st.editId); if (!i) { closeSheet(); return; } const inf = dinfo(i), n = inf.n;
-    h += `<h2 class='sf'>${esc(i.title)}</h2><div class='s'>${dsub(i)}${i.scope === 'personal' ? ' · Private' : ''}</div>${i.lbl ? `<div class='tgs'>${ltag(i.lbl)}</div>` : ''}<div class='big sf'>${inf.on ? 'Now' : (n < 0 ? 'Past' : pad(n))}</div><div class='s'>${inf.on ? 'Ongoing, day ' + inf.day + ' of ' + (inf.span + 1) : (n < 0 ? 'This date has passed' : (n === 0 ? 'It is today' : (n === 1 ? 'day to go' : 'days to go')))}</div><div class='nt'><small>Notes</small>${i.note ? esc(i.note) : `<span class='mu2'>No notes added</span>`}</div><div class='nt'><small>Remind me</small>${remList(i).length ? remList(i).slice().sort((a, b) => b - a).map(d => lab(REM, d)).join(', ') : 'No reminder'}</div><div class='btns' style='margin-top:14px'><button type='button' class='sv' data-a='ical' data-id='${i.id}'>Add to iPhone Calendar</button></div><div class='btns'><button type='button' data-a='cn'>Close</button><button type='button' data-a='ed' data-id='${i.id}'>Edit</button></div>`;
+    h += `<h2 class='sf'>${esc(i.title)}</h2><div class='s'>${dsub(i)}${i.scope === 'personal' ? ' · Private' : ''}</div>${i.lbl ? `<div class='tgs'>${ltag(i.lbl)}</div>` : ''}<div class='big sf'>${inf.on ? 'Now' : (n < 0 ? 'Past' : pad(n))}</div><div class='s'>${inf.on ? 'Ongoing, day ' + inf.day + ' of ' + (inf.span + 1) : (n < 0 ? 'This date has passed' : (n === 0 ? 'It is today' : (n === 1 ? 'day to go' : 'days to go')))}</div><div class='nt'><small>Notes</small>${i.note ? esc(i.note) : `<span class='mu2'>No notes added</span>`}</div><div class='nt'><small>Remind me</small>${remList(i).length ? remList(i).slice().sort((a, b) => b - a).map(d => lab(REM, d)).join(', ') : 'No reminder'}</div><div class='btns' style='margin-top:14px'><button type='button' class='sv' data-a='ical' data-id='${i.id}'>Add to iPhone Calendar</button><button type='button' data-a='icalshare' data-id='${i.id}'>Share file</button></div><div class='hint'>Calendar did not open? Tap Share file, choose Save to Files, then open the file and tap Add.</div><div class='btns'><button type='button' data-a='cn'>Close</button><button type='button' data-a='ed' data-id='${i.id}'>Edit</button></div>`;
   } else if (M === 'labels') {
     h += `<h2 class='sf'>Colour labels</h2><div class='hint' style='margin-top:0'>Shared by you and ${esc(U[st.viewer === 'me' ? 'wife' : 'me'])}. Type a new name to rename.</div>`;
     LBL.forEach(L => { h += `<div class='lr'><span class='lsq' style='background:${lcol(L)}'></span><input class='in' data-l='${L.id}' maxlength='20' value='${esc(L.n)}' aria-label='Name for this colour'><button type='button' class='ar' data-a='ldel' data-ld='${L.id}' aria-label='Delete ${esc(L.n)}'>✕</button></div>`; });
@@ -398,7 +401,7 @@ const defs = t => Object.assign({ title: '', note: '', scope: st.filter === 'per
 function openSheet(id, type) {
   const it = id ? find(id) : null; st.mode = 'edit'; st.editId = it ? it.id : null; st.type = it ? it.type : type;
   st.f = it ? { ...it } : defs(type);
-  if (st.type === 'dates' && !Array.isArray(st.f.reminders)) st.f.reminders = remList(st.f);
+  if (st.type === 'dates' && !Array.isArray(st.f.reminders)) { st.f.reminders = remList(st.f); st.f.time = ''; st.f.endTime = ''; }
   pnPaint(st.type); renderSheet(); openSh();
   const e = $('#hh-f-title'); if (e && !it) e.focus();
 }
@@ -439,11 +442,11 @@ function icsEvent(i) {
   const ex = parse(i.endDate), span = (ex && i.endDate > i.date) ? Math.round((ex - sd) / 86400000) : 0;
   const ed = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate() + span);
   const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
-  const timed = TM.test(i.time || ''), L = ['BEGIN:VEVENT', 'UID:' + i.id + '@homehub', 'DTSTAMP:' + stamp, 'SUMMARY:' + icsEsc(i.title)];
+  const timed = TM.test(dtm(i)), L = ['BEGIN:VEVENT', 'UID:' + i.id + '@homehub', 'DTSTAMP:' + stamp, 'SUMMARY:' + icsEsc(i.title)];
   if (!timed) { L.push('DTSTART;VALUE=DATE:' + icsD(sd), 'DTEND;VALUE=DATE:' + icsD(new Date(ed.getFullYear(), ed.getMonth(), ed.getDate() + 1))); }
   else {
-    const h = +i.time.slice(0, 2), m = +i.time.slice(3, 5), s = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), h, m);
-    let e = TM.test(i.endTime || '') ? new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), +i.endTime.slice(0, 2), +i.endTime.slice(3, 5)) : new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), h, m + 60);
+    const h = +dtm(i).slice(0, 2), m = +dtm(i).slice(3, 5), s = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), h, m);
+    let e = TM.test(dtm2(i)) ? new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), +dtm2(i).slice(0, 2), +dtm2(i).slice(3, 5)) : new Date(ed.getFullYear(), ed.getMonth(), ed.getDate(), h, m + 60);
     if (e <= s) e = new Date(s.getTime() + 3600000);
     L.push('DTSTART:' + icsDT(s), 'DTEND:' + icsDT(e));
   }
@@ -458,11 +461,17 @@ function icsEvent(i) {
 const icsFile = list => ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home Hub//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:Home Hub'].concat(list.map(icsEvent).filter(Boolean), ['END:VCALENDAR']).join('\r\n') + '\r\n';
 const icsName = t => ((String(t || '').replace(/[^a-z0-9]+/gi, '-').replace(/^-+|-+$/g, '') || 'date').toLowerCase()) + '.ics';
 function dlIcs(file) { const u = URL.createObjectURL(file), a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
-function sendIcs(name, text) {
+function openIcs(name, text) { // tries to open the iPhone "Add to Calendar" screen straight away
+  const u = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })), a = document.createElement('a');
+  a.href = u; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 120000);
+}
+function shareIcs(name, text) { // backup: the share sheet (Save to Files, then open the file)
   let file; try { file = new File([text], name, { type: 'text/calendar' }); } catch (x) { toast('This phone cannot make a calendar file.'); return; }
   if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Home Hub' }).catch(e => { if (!e || e.name !== 'AbortError') dlIcs(file); });
   else dlIcs(file);
 }
+const upcoming = () => items.filter(i => i.type === 'dates' && vis(i) && (i.yearly || dleft(i) >= 0));
 
 // ---------- Save actions ----------
 function saveExp() {
@@ -577,8 +586,8 @@ document.addEventListener('click', e => {
       st.f.link = mm[0]; rr(); toast(st.f.title ? 'Link pasted' : 'Link pasted. Now type the place name.');
     }).catch(() => toast('Could not paste. Long-press the link box and paste.'));
   }
-  else if (a === 'ical') { const it = find(id); if (it) sendIcs(icsName(it.title), icsFile([it])); }
-  else if (a === 'icalall') { const l = items.filter(i => i.type === 'dates' && vis(i) && (i.yearly || dleft(i) >= 0)); if (!l.length) { toast('No upcoming dates'); return; } sendIcs('home-hub-dates.ics', icsFile(l)); }
+  else if (a === 'ical' || a === 'icalshare') { const it = find(id); if (it) (a === 'ical' ? openIcs : shareIcs)(icsName(it.title), icsFile([it])); }
+  else if (a === 'icalall' || a === 'icalallshare') { const l = upcoming(); if (!l.length) { toast('No upcoming dates'); return; } (a === 'icalall' ? openIcs : shareIcs)('home-hub-dates.ics', icsFile(l)); }
   else if (a === 'ldel') { if (!el.dataset.sure) { el.dataset.sure = '1'; el.textContent = 'Sure?'; return; } syncLabels(); LBL = LBL.filter(L => L.id !== el.dataset.ld); D.saveLabels(LBL).catch(fail); renderSheet(); toast('Colour label deleted'); }
   else if (a === 'sv') { if (st.mode === 'exp') saveExp(); else if (st.mode === 'settle') saveSet(); else save(); }
   else if (a === 'cn') closeSheet();
