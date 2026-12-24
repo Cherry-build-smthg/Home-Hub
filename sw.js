@@ -1,5 +1,5 @@
 // sw.js: lets Home Hub open offline. Change the version number when you update the app.
-const VERSION = 'hh-v5';
+const VERSION = 'hh-v6';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './data.js', './firebase-config.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
@@ -20,6 +20,12 @@ self.addEventListener('fetch', e => {
   const own = url.origin === location.origin;
   const sdk = url.hostname === 'www.gstatic.com' && url.pathname.startsWith('/firebasejs/');
   if (!own && !sdk) return; // database traffic goes straight to Firebase
+
+  // Calendar files made by the app (Add to iPhone Calendar). Served from the phone, never from the internet.
+  if (own && url.pathname.includes('/cal/') && url.pathname.endsWith('.ics')) {
+    e.respondWith(caches.open('hh-cal').then(c => c.match(req)).then(hit => hit || new Response('Not found', { status: 404 })));
+    return;
+  }
 
   if (sdk) { // Firebase SDK files never change for a given version: cache first
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
