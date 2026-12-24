@@ -2,7 +2,7 @@
 import { PEOPLE } from './firebase-config.js';
 import * as D from './data.js';
 
-const VER = 'v1.1.4';
+const VER = 'v1.1.5';
 const U = { me: PEOPLE.me.name, wife: PEOPLE.wife.name };
 const $ = s => document.querySelector(s);
 const ph = $('#app');
@@ -304,7 +304,7 @@ function render() {
   $('#hh-sub').innerHTML = (home || mn) ? '' : `<div class='seg' role='group' aria-label='Filter'>${[['all', 'All'], ['household', 'Household'], ['personal', 'Personal']].map(f => `<button type='button' data-a='fl' data-v='${f[0]}' class='${st.filter === f[0] ? 'on' : ''}' aria-pressed='${st.filter === f[0]}'>${f[1]}</button>`).join('')}</div>`;
   $('#hh-ct').innerHTML = loading ? `<div class='empty'>Loading…</div>` : (mn ? vMoney() : (home ? vHome() : vList()));
   const ac = attention().length, at = t;
-  $('#hh-tb').innerHTML = TABS.map(x => { const on = x[0] === at, c = col(x[0]); return `<button type='button' data-a='tab' data-v='${x[0]}' aria-label='${x[1]}' ${on ? `aria-current='page'` : ''}><span class='bx' style='background:${on ? c : tint(x[0], st.theme === 'dk' ? .16 : .14)};color:${on ? (st.theme === 'dk' ? '#121a17' : '#ffffff') : c}'>${svg(x[0], 21)}</span><span style='color:${c};font-weight:${on ? 700 : 500}'>${x[1]}</span>${x[0] === 'today' && ac ? `<b class='bdg'>${ac}</b>` : ''}</button>`; }).join('');
+  $('#hh-tb').innerHTML = TABS.map(x => { const on = x[0] === at, c = col(x[0]); return `<button type='button' data-a='tab' data-v='${x[0]}' aria-label='${x[1]}' ${on ? `aria-current='page'` : ''}><span class='bx' style='background:${on ? c : tint(x[0], st.theme === 'dk' ? .16 : .14)};color:${on ? (st.theme === 'dk' ? '#121a17' : '#ffffff') : c}'>${svg(x[0], 19)}</span><span style='color:${c};font-weight:${on ? 700 : 500}'>${x[1]}</span>${x[0] === 'today' && ac ? `<b class='bdg'>${ac}</b>` : ''}</button>`; }).join('');
 }
 let tt = null;
 function toast(m) { const e = $('#hh-tt'); e.textContent = m; e.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('show'), 2600); }

@@ -119,9 +119,9 @@ h1{margin:8px 0 0;font-size:29px;font-weight:700;line-height:1.1;letter-spacing:
 .empty{text-align:center;color:var(--mu);font-size:14px;padding:22px 10px;border:1px dashed var(--bd);border-radius:14px;margin-top:16px}
 
 /* Bottom tab bar */
-.tb{display:flex;gap:2px;padding:8px 4px calc(10px + env(safe-area-inset-bottom));background:var(--cd);border-top:1px solid var(--bd)}
-.tb button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;font-size:10px;padding:0;position:relative}
-.bx{width:42px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.tb{display:flex;gap:2px;padding:6px 4px max(6px, calc(env(safe-area-inset-bottom) - 6px));background:var(--cd);border-top:1px solid var(--bd)}
+.tb button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;font-size:10px;padding:0;position:relative}
+.bx{width:36px;height:28px;border-radius:12px;display:flex;align-items:center;justify-content:center}
 .bdg{position:absolute;top:-4px;right:6%;background:var(--rd);color:#fff;border-radius:999px;font-size:9px;min-width:16px;height:16px;line-height:16px;text-align:center;font-weight:700;padding:0 4px}
 
 /* Bottom sheet */
